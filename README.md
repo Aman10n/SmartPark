@@ -1,106 +1,105 @@
-# SmartPark AI Dashboard
+# SmartPark AI
 
-Hey! Welcome to the SmartPark AI Dashboard project. This isn't just a static HTML mockup—it's a fully functional, multi-tier **Edge AI and IoT Smart Parking System**. 
+A real-time smart-parking prototype that combines an interactive operations dashboard, simulated IoT telemetry, edge vehicle detection, WebSockets, and demand-based pricing.
 
-The goal of this project was to simulate a real-world data pipeline where heavy ML inference happens at the edge (using YOLOv8), lightweight battery-powered sensors push state changes, and a Node.js cloud gateway aggregates everything to push live updates to a dashboard via WebSockets.
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socketdotio&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![YOLOv8](https://img.shields.io/badge/Edge_AI-YOLOv8-5C3EE8)
 
-## 🌟 What's Inside? (Features)
+## Why it matters
 
-* **Live Edge AI ALPR Simulation:** Built-in ALPR (Automatic License Plate Recognition) engine that generates real-time vehicle entry/exit events with randomized license plates and vehicle types.
-* **IoT Ground Sensor Array:** Embedded virtual LoRaWAN ground sensors that continuously publish parking spot occupancy changes across all 48 spots.
-* **Dynamic Surge Pricing Engine:** The backend calculates live pricing based on the current capacity of the parking lot automatically. Just like Uber surge pricing, but for parking.
-* **Real-time WebSockets:** A Node.js backend acts as our Cloud Gateway, instantly pushing all telemetry events to the frontend UI via Socket.IO without needing page refreshes.
-* **Manual Override & Offline Mapping:** A built-in IoT simulation panel in the UI to instantly toggle cameras offline, force surge pricing, or manually trigger vehicle entry/exit events.
+Urban parking systems often lack a unified view of occupancy, entry events, sensor health, and pricing. SmartPark demonstrates how edge and sensor events can be collected through a gateway and translated into a live operational interface.
 
-## ⚙️ How the Workflow Operates
+## Highlights
 
-1. **The Edge AI ALPR Engine (built into `server.js`)**: Simulates camera nodes detecting vehicles. It generates fake license plate reads and pushes ALPR events every 4–8 seconds with randomized vehicle types (Sedan, SUV, Hatchback, etc.).
-2. **The IoT Ground Sensors (built into `server.js`)**: Simulates magnetometer-based ground sensors checking for cars above them. Fires random `free`/`occupied` state changes every 2–5 seconds across all 4 zones.
-3. **The Gateway Server (`server/server.js`)**: A Node.js Express server that manages the global state of the 48-spot parking facility, runs the dynamic pricing algorithm, and broadcasts all updates to connected dashboard clients using `socket.io`.
-4. **The Dashboard (`index.html`)**: The frontend! It connects via WebSocket and paints a modern glassmorphism UI reacting in real-time to the data stream.
+- Live 48-space parking map across four zones
+- WebSocket updates through Socket.IO
+- Simulated ground-sensor and ALPR event streams
+- Dynamic pricing based on facility utilization
+- Manual controls for entries, exits, surge mode, and camera outages
+- Analytics for occupancy, activity, and simulated revenue
+- Optional Python edge and sensor clients that publish through REST
 
----
+## Architecture
 
-## 🚀 How to Run It On Your Laptop
+```mermaid
+flowchart LR
+    EDGE[Edge AI and sensors] -->|REST telemetry| GW[Node.js gateway]
+    GW -->|WebSockets| UI[Operations dashboard]
+    GW --> PRICE[Pricing and facility state]
+```
 
-Just **one terminal, two commands**. Everything starts together — the server, the IoT sensors, and the ALPR engine all boot up automatically.
+| Component | Responsibility |
+| --- | --- |
+| `server/server.js` | Express API, facility state, pricing, WebSockets, and built-in simulators |
+| `index.html`, `css/`, `js/` | Real-time responsive operations dashboard |
+| `edge-ai/main.py` | YOLOv8 vehicle detection and simulated plate-event publishing |
+| `iot-sensors/virtual_sensors.py` | Simulated LoRaWAN-style spot telemetry |
 
-**Prerequisites:**
-- Have [Node.js](https://nodejs.org/) (v18+) installed.
+## Run the complete demo
 
-### Quick Start
+### Prerequisite
+
+- Node.js 18+
+
+### Start
 
 ```bash
+git clone https://github.com/Aman10n/SmartPark.git
+cd SmartPark
 npm install
 npm start
 ```
 
-*➡️ Open your browser and go to `http://localhost:3000`. The dashboard will be live with data flowing within 2 seconds!*
+Open `http://localhost:3000`. The Node.js gateway automatically starts the built-in sensor and ALPR simulators.
 
-You'll see:
-- 🅿️ **Parking Map** lighting up as sensors report spots occupied/free
-- 📷 **ALPR Feed** streaming license plate detection events in real-time
-- 💰 **Dynamic Pricing** adjusting based on lot utilization
-- 📊 **Analytics Charts** displaying occupancy and revenue trends
+## Optional external simulators
 
-### IoT Simulation Panel
+The standalone Python modules can publish to a running gateway.
 
-Navigate to the **IoT Simulation** tab in the sidebar to manually:
-- Trigger a **Vehicle ENTRY** event (or press `E`)
-- Trigger a **Vehicle EXIT** event (or press `X`)
-- **Force Peak Surge Pricing** to test the pricing engine
-- **Toggle Camera Disconnect** to simulate hardware failure
+### IoT sensor client
 
----
-
-## 🌐 Live Deployment
-
-This project is deployed on **Render** and runs with a single `npm start` command.
-
-**Deploy your own:**
-1. Fork this repo
-2. Go to [render.com](https://render.com) → New Web Service → Connect your fork
-3. Set Build Command: `npm install` | Start Command: `npm start` | Instance: Free
-4. Done! Live in ~2 minutes.
-
----
-
-## 📁 Project Structure
-
-```
-SmartPark/
-├── index.html              # Dashboard frontend (glassmorphism UI)
-├── css/style.css           # Styling (dark theme, animations)
-├── js/app.js               # Frontend logic (WebSocket client, Chart.js)
-├── server/
-│   └── server.js           # Gateway server + built-in simulators
-├── edge-ai/                # Standalone YOLOv8 ALPR script (optional)
-│   ├── main.py             #   Can run separately against real camera feeds
-│   └── requirements.txt
-├── iot-sensors/            # Standalone IoT sensor script (optional)
-│   ├── virtual_sensors.py  #   Can run separately for external testing
-│   └── requirements.txt
-├── package.json            # Node.js dependencies & start script
-└── .gitignore
+```bash
+cd iot-sensors
+pip install -r requirements.txt
+python virtual_sensors.py
 ```
 
-> **Note:** The `edge-ai/` and `iot-sensors/` Python scripts are optional standalone versions. They can be pointed at any running SmartPark server (local or deployed) to push external telemetry data via REST APIs (`POST /api/alpr` and `POST /api/spots`).
+### Edge AI client
 
----
+```bash
+cd edge-ai
+pip install -r requirements.txt
+python main.py
+```
 
-## 🔧 Real-World Hardware (For Production)
+## API surface
 
-To move from simulation to a real parking facility, you would need:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/alpr` | Publish a vehicle entry or exit event |
+| `POST` | `/api/spots` | Publish a parking-space state change |
+| WebSocket | `init_state` | Send complete state to a new dashboard client |
+| WebSocket | `spot_update` | Broadcast a spot change |
+| WebSocket | `pricing_update` | Broadcast recalculated pricing |
 
-| Component | Hardware | Per Unit |
-|-----------|----------|----------|
-| Ground Sensors | ESP32 + Magnetometer (BMM150) | ~$20 |
-| ALPR Camera | Raspberry Pi 5 + USB Camera + YOLOv8 | ~$100 |
-| Local Gateway | Raspberry Pi 4 running `server.js` | ~$60 |
-| Wireless | LoRa Gateway or WiFi Router | ~$80 |
+## Simulation boundaries
 
-**Estimated total for 48 spots: ~$1,500**
+- The bundled demo generates synthetic plates, occupancy events, and revenue.
+- The optional edge client runs YOLOv8 vehicle detection on sample imagery; license-plate text is simulated rather than produced by a trained OCR model.
+- REST and WebSocket controls are intentionally open for local demonstration. Add authentication, validation, rate limiting, persistence, and restricted CORS before any real deployment.
+- Pricing output is a prototype calculation, not a billing system.
 
----
+## Deployment
 
-Feel free to fork, break, and rebuild it!
+The gateway is compatible with platforms that run `npm start` and provide a `PORT` environment variable. Because WebSockets are required, verify persistent WebSocket support on the selected host.
+
+## Path to production
+
+A production implementation would replace the simulators with authenticated ESP32/magnetometer nodes, real camera feeds, a trained ALPR pipeline, persistent storage, device health monitoring, and role-based operator access.
+
+## Author
+
+Built by [Aman Koley](https://github.com/Aman10n).
